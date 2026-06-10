@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypt of the Three Goblets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+      :root{
+    --stone-0:#1b2218; --stone-1:#222a1d; --stone-2:#333d2a; --stone-3:#414d34;
+    --ink:#c2cba6; --ink-dim:#a4b088; --ink-faint:#7e8b66;
+    --frame:#8b9a6e; --frame-dark:#1b2218;
+    --torch:#c2cba6; --torch-2:#a4b088; --blood:#7e8b66; --blood-2:#a4b088;
+    --gold:#c2cba6; --shard:#a4b088; --green:#c2cba6;
+    --r-common:#7e8b66; --r-uncommon:#94a276; --r-rare:#a4b088; --r-epic:#c2cba6; --r-legendary:#d8dec0;
+    --line:#5a6647;
+    --pix:'Press Start 2P', monospace;
+    --body:'VT323', monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;image-rendering:pixelated}
+  html,body{height:100%}
+  body{
+    font-family:var(--body); font-size:20px; line-height:1.25;
+    color:var(--ink);
+    background:
+      repeating-linear-gradient(0deg, rgba(160,176,136,.04) 0 16px, transparent 16px 32px),
+      repeating-linear-gradient(90deg, rgba(160,176,136,.04) 0 16px, transparent 16px 32px),
+      #232b1e;
+    background-attachment:fixed;
+    min-height:100vh; overflow-x:hidden;
+  }
+  /* scanlines + faint flicker */
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:60;
+    background:repeating-linear-gradient(0deg, rgba(27,34,24,.2) 0 3px, transparent 3px 4px),
+               repeating-linear-gradient(90deg, rgba(27,34,24,.2) 0 3px, transparent 3px 4px);
+    mix-blend-mode:normal;opacity:.4}
+
+  h1,h2,h3,.cinzel{font-family:var(--pix);letter-spacing:0;line-height:1.4}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 70px}
+
+  /* ---- pixel bevel helpers via borders ---- */
+  .hud, .card, .arena, .slot, .stat-line, .res, .item, .alloc-row, .talent,
+  .points-banner, .hp-track, .mbar, .xpwrap, .floor-picker .step{
+    border-radius:0;
+  }
+
+  header.hud{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:16px 18px;margin-bottom:18px;
+    background:var(--stone-2);
+    border:4px solid var(--frame);
+    border-color:#a4b088 var(--frame-dark) var(--frame-dark) #a4b088;
+    box-shadow:0 0 0 4px var(--stone-0), 6px 6px 0 var(--stone-0);
+  }
+  .title{flex:1;min-width:240px}
+  .title h1{font-size:clamp(13px,2.2vw,19px);color:var(--torch);
+    text-shadow:3px 3px 0 #1b2218}
+  .title p{color:var(--ink-faint);font-size:18px;margin-top:8px}
+  .resources{display:flex;gap:8px;flex-wrap:wrap}
+  .res{display:flex;align-items:center;gap:8px;padding:8px 13px;
+    background:var(--stone-0);border:3px solid var(--frame-dark);
+    font-family:var(--pix);font-size:11px;font-variant-numeric:tabular-nums}
+  .res .ic{font-size:14px;filter:drop-shadow(0 0 5px currentColor)}
+  .res.gold{color:var(--gold)} .res.shard{color:var(--shard)} .res.lvl{color:var(--torch)}
+  .res b{color:var(--ink);font-weight:400}
+
+  .xpwrap{flex-basis:100%;height:14px;background:var(--stone-0);
+    border:3px solid var(--frame-dark);overflow:hidden}
+  .xpbar{height:100%;width:0;
+    background:repeating-linear-gradient(90deg,var(--torch) 0 8px,var(--torch-2) 8px 10px);
+    box-shadow:0 0 8px var(--torch);transition:width .2s steps(8)}
+
+  /* tabs */
+  nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:nowrap}
+  .tab{font-family:var(--pix);font-size:10px;letter-spacing:0;
+    flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+    white-space:nowrap;text-align:center;
+    padding:11px 8px;cursor:pointer;color:var(--ink-dim);
+    background:var(--stone-3);
+    border:4px solid;border-color:#a4b088 var(--frame-dark) var(--frame-dark) #a4b088;
+    transition:none;user-select:none}
+  .tab:hover{color:var(--ink);transform:translate(-1px,-1px)}
+  .tab:active{transform:translate(1px,1px);border-color:var(--frame-dark) #a4b088 #a4b088 var(--frame-dark)}
+  .tab.active{color:#2a1a04;background:var(--torch);
+    border-color:#c2cba6 #1b2218 #1b2218 #c2cba6;
+    text-shadow:1px 1px 0 rgba(255,255,255,.4)}
+  .tab .dot{display:inline-block;min-width:16px;padding:1px 4px;margin-left:0;
+    background:var(--blood);color:#fff;font-size:9px;border:2px solid #1b2218}
+
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .2s steps(4)}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+  @media(max-width:840px){.grid2{grid-template-columns:1fr}}
+
+  .card{padding:18px;background:var(--stone-2);
+    border:4px solid var(--frame);
+    border-color:#a4b088 var(--frame-dark) var(--frame-dark) #a4b088;
+    box-shadow:0 0 0 4px var(--stone-0), inset 0 0 0 2px rgba(0,0,0,.25)}
+  .card h2{font-family:var(--pix);font-size:13px;color:var(--torch);margin-bottom:14px;
+    display:flex;align-items:center;gap:8px;border-bottom:3px solid var(--frame-dark);
+    padding-bottom:12px;text-shadow:2px 2px 0 #1b2218}
+  .card h2 .sub{margin-left:auto;font-family:var(--body);font-size:16px;color:var(--ink-faint)}
+  .card h2 .region{font-family:var(--pix);font-size:10px;color:var(--torch);letter-spacing:0;text-shadow:1px 1px 0 var(--stone-0)}
+
+  /* ===== Dungeon / combat ===== */
+  .arena{position:relative;min-height:340px;overflow:hidden;
+    border:4px solid var(--frame-dark);
+    background:
+      repeating-linear-gradient(0deg, rgba(27,34,24,.4) 0 22px, transparent 22px 44px),
+      repeating-linear-gradient(90deg, rgba(27,34,24,.4) 0 22px, transparent 22px 44px),
+      #3a432e;
+    box-shadow:inset 0 0 0 3px #1b2218;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px;text-align:center}
+  @keyframes torchglow{0%,100%{opacity:.55}50%{opacity:.3}}
+  .arena::before{content:none}
+  #combatHost{position:relative;z-index:1}
+  .floorlabel{position:absolute;top:14px;left:0;right:0;font-family:var(--pix);
+    letter-spacing:0;color:var(--torch);text-shadow:2px 2px 0 #1b2218;font-size:13px}
+  .floorlabel .boss{color:var(--blood-2);text-shadow:2px 2px 0 #1b2218}
+  .progdots{position:absolute;top:44px;left:0;right:0;display:flex;justify-content:center;gap:7px}
+  .progdots i{width:12px;height:12px;background:rgba(255,255,255,.10);border:2px solid #1b2218}
+  .progdots i.on{background:var(--torch);box-shadow:0 0 8px var(--torch)}
+
+  .monster{cursor:pointer;position:relative}
+  .monster .sprite{font-size:84px;line-height:1;filter:grayscale(1) sepia(1) hue-rotate(35deg) saturate(0.8) brightness(.95) contrast(1.05) drop-shadow(4px 5px 0 #1b2218);
+    animation:bob 1.2s steps(2) infinite}
+  .monster.boss .sprite{font-size:118px;animation:bob 1.4s steps(2) infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .monster:hover .sprite{transform:scale(1.06)}
+  .monster.hit .sprite{animation:shake .2s steps(3)}
+  @keyframes shake{0%,100%{transform:translateX(0)}33%{transform:translateX(-8px)}66%{transform:translateX(8px)}}
+  .monster .mname{font-family:var(--pix);font-size:13px;margin-top:12px}
+  .monster.boss .mname{color:var(--blood-2);font-size:15px}
+  .monster-row{display:flex;gap:24px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+  .monster-row.multi .monster .sprite{font-size:60px}
+  .monster-row.multi .monster.boss .sprite{font-size:84px}
+  .monster-row.multi .monster .mname{font-size:11px;margin-top:8px}
+  .monster-row.multi .mbar{width:158px;height:18px}
+  .monster-row.multi .mbar span{font-size:14px}
+  .monster:not(.target){opacity:.88}
+  .monster.target .sprite{filter:grayscale(1) sepia(1) hue-rotate(35deg) saturate(0.8) brightness(1.06) contrast(1.05) drop-shadow(4px 5px 0 #1b2218) drop-shadow(0 0 6px var(--torch))}
+  .monster.target::after{content:'▼';position:absolute;top:-16px;left:0;right:0;text-align:center;
+    color:var(--torch);font-size:15px;text-shadow:2px 2px 0 #1b2218,0 0 8px var(--torch);
+    animation:bob 1.2s steps(2) infinite}
+  .mbar{width:240px;max-width:74vw;height:22px;margin:12px auto 0;
+    background:var(--stone-0);border:3px solid #1b2218;overflow:hidden;position:relative}
+  .mbar i{display:block;height:100%;
+    background:repeating-linear-gradient(90deg,var(--blood-2) 0 8px,var(--blood) 8px 10px);
+    box-shadow:0 0 8px rgba(27,34,24,.35);transition:width .1s steps(4);width:100%}
+  .mbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:var(--body);font-size:17px;text-shadow:1px 1px 0 #1b2218;font-variant-numeric:tabular-nums}
+  .tap-hint{position:absolute;bottom:14px;left:0;right:0;color:var(--ink-faint);
+    font-family:var(--pix);font-size:10px;animation:blink 1s steps(2) infinite}
+  @keyframes blink{0%,49%{opacity:.85}50%,100%{opacity:.25}}
+
+  .dmg{position:absolute;font-family:var(--pix);pointer-events:none;will-change:transform,opacity;
+    animation:rise .9s steps(6) forwards;z-index:5;text-shadow:2px 2px 0 #1b2218}
+  .dmg.crit{font-size:24px;color:var(--torch)}
+  .dmg.norm{font-size:17px;color:#fff}
+  .dmg.heal{color:var(--green)}
+  .dmg.player{font-size:16px;color:var(--blood-2)}
+  @keyframes rise{0%{opacity:0;transform:translateY(0)}
+    20%{opacity:1;transform:translateY(-16px)}100%{opacity:0;transform:translateY(-58px)}}
+
+  .loot-pop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-family:var(--pix);font-size:13px;pointer-events:none;
+    animation:lootpop 1.3s steps(8) forwards;z-index:6;text-shadow:2px 2px 0 #1b2218}
+  @keyframes lootpop{0%{opacity:0;transform:translate(-50%,-20%)}
+    25%{opacity:1;transform:translate(-50%,-90%)}100%{opacity:0;transform:translate(-50%,-160%)}}
+
+  .herobar{margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .hpwrap{flex:1;min-width:200px}
+  .hp-track{height:26px;background:var(--stone-0);border:3px solid #1b2218;
+    overflow:hidden;position:relative}
+  .hp-fill{height:100%;
+    background:repeating-linear-gradient(90deg,var(--green) 0 9px,#94a276 9px 11px);
+    box-shadow:0 0 8px rgba(160,176,136,.3);transition:width .12s steps(4);width:100%}
+  .hp-fill.low{background:repeating-linear-gradient(90deg,#5a6647 0 9px,#333d2a 9px 11px)}
+  .hp-track span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:var(--pix);font-size:11px;text-shadow:1px 1px 0 #1b2218;font-variant-numeric:tabular-nums}
+
+  /* ---- pixel buttons ---- */
+  .btn{font-family:var(--pix);font-size:12px;letter-spacing:0;cursor:pointer;
+    padding:13px 18px;color:#2a1a04;background:var(--torch);
+    border:4px solid;border-color:#c2cba6 #1b2218 #1b2218 #c2cba6;
+    text-shadow:1px 1px 0 rgba(255,255,255,.35);transition:none;line-height:1.4}
+  .btn:hover{transform:translate(-1px,-1px)}
+  .btn:active{transform:translate(2px,2px);border-color:#1b2218 #c2cba6 #c2cba6 #1b2218}
+  .btn.ghost{background:var(--stone-3);color:var(--ink);
+    border-color:#a4b088 var(--frame-dark) var(--frame-dark) #a4b088;text-shadow:1px 1px 0 #1b2218}
+  .btn.ghost:hover{color:var(--torch)}
+  .btn.danger{background:var(--blood-2);color:#fff;
+    border-color:#c2cba6 #1b2218 #1b2218 #c2cba6;text-shadow:1px 1px 0 #1b2218}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btn.sm{padding:9px 12px;font-size:10px}
+
+  .deadcurtain{position:absolute;inset:0;background:rgba(8,8,10,.94);display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:8;
+    animation:fade .3s steps(4)}
+  .deadcurtain h2{font-family:var(--pix);color:var(--blood-2);font-size:22px;
+    text-shadow:3px 3px 0 #1b2218,0 0 16px rgba(27,34,24,.35)}
+  .deadcurtain p{color:var(--ink-dim);max-width:340px;font-size:18px}
+
+  /* ===== Equipment ===== */
+  .equip-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .slot{display:flex;gap:11px;align-items:center;padding:11px;
+    background:var(--stone-0);border:3px solid var(--frame-dark);min-height:64px}
+  .slot .slotic{font-size:24px;width:34px;text-align:center}
+  .slot .slotinfo{flex:1;min-width:0}
+  .slot .slotname{font-family:var(--pix);font-size:11px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .slot .slotstats{font-size:16px;color:var(--ink-dim);margin-top:4px}
+  .slot .slotlabel{font-family:var(--pix);font-size:8px;letter-spacing:0;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px}
+  .slot.empty .slotname{color:var(--ink-faint);font-family:var(--body);font-size:16px}
+
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+  .stat-line{display:flex;justify-content:space-between;padding:9px 11px;
+    background:var(--stone-0);border:3px solid var(--frame-dark);font-size:17px}
+  .stat-line .k{color:var(--ink-dim);display:flex;align-items:center;gap:6px}
+  .stat-line .v{font-family:var(--pix);font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  .invbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .invhint{font-size:16px;color:var(--ink-faint)}
+  .inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+  .item{position:relative;padding:12px;cursor:pointer;
+    background:var(--stone-0);border:3px solid var(--frame-dark);transition:none;overflow:hidden}
+  .item:hover{transform:translate(-1px,-1px);border-color:currentColor}
+  .item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:currentColor}
+  .item .iname{font-family:var(--pix);font-size:11px;color:currentColor;
+    display:flex;align-items:center;gap:6px;line-height:1.5}
+  .item .islot{font-family:var(--pix);font-size:8px;letter-spacing:0;text-transform:uppercase;
+    color:var(--ink-faint);margin:6px 0 8px}
+  .item .istats{font-size:17px;color:var(--ink-dim);line-height:1.45}
+  .item .istats .up{color:var(--green)} .item .istats .down{color:var(--blood-2)}
+  .item .iactions{display:flex;gap:7px;margin-top:10px}
+  .item .iactions .mini{flex:1;text-align:center;font-family:var(--pix);font-size:9px;
+    padding:7px 4px;border:3px solid;border-color:#7e8b66 #1b2218 #1b2218 #7e8b66;
+    color:var(--ink-dim);background:var(--stone-3);transition:none}
+  .item .iactions .mini:hover{color:var(--ink)}
+  .item .iactions .mini.eq:hover{color:var(--green)}
+  .item .iactions .mini.ds:hover{color:var(--shard)}
+  .item .besttag{position:absolute;top:8px;right:8px;font-family:var(--pix);font-size:8px;
+    padding:3px 5px;background:#333d2a;color:var(--green);border:2px solid var(--green)}
+  .empty-note{color:var(--ink-faint);text-align:center;padding:36px 10px;font-size:18px}
+
+  .forge-vis{text-align:center;padding:14px 0 20px}
+  .forge-vis .anvil{font-size:70px;filter:grayscale(1) sepia(1) hue-rotate(35deg) saturate(0.8) brightness(.95) contrast(1.05) drop-shadow(3px 3px 0 #1b2218);
+    animation:bob 1.4s steps(2) infinite}
+  .forge-vis p{font-size:17px}
+  .forge-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:14px}
+  .forge-cost{font-family:var(--pix);font-size:12px;color:var(--shard)}
+
+  .alloc-row{display:flex;align-items:center;gap:12px;padding:12px;
+    background:var(--stone-0);border:3px solid var(--frame-dark);margin-bottom:10px}
+  .alloc-row .aic{font-size:26px;width:38px;text-align:center}
+  .alloc-row .ainfo{flex:1}
+  .alloc-row .aname{font-family:var(--pix);font-size:12px}
+  .alloc-row .adesc{font-size:16px;color:var(--ink-dim);margin-top:4px}
+  .alloc-row .aval{font-family:var(--pix);font-size:18px;color:var(--torch);min-width:34px;text-align:center}
+  .plus{width:38px;height:38px;border:4px solid;border-color:#c2cba6 #1b2218 #1b2218 #c2cba6;
+    color:#2a1a04;background:var(--torch);font-family:var(--pix);font-size:16px;cursor:pointer}
+  .plus:hover{transform:translate(-1px,-1px)}
+  .plus:active{transform:translate(2px,2px);border-color:#1b2218 #c2cba6 #c2cba6 #1b2218}
+  .plus:disabled{opacity:.3;cursor:not-allowed;transform:none}
+  .points-banner{text-align:center;padding:12px;margin-bottom:16px;
+    background:var(--stone-0);border:3px solid var(--torch);font-family:var(--pix);font-size:11px;line-height:1.7}
+  .points-banner b{color:var(--torch);font-size:15px}
+
+  .talent-tree{display:flex;flex-direction:column;gap:12px}
+  .talent-tier{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:700px){.talent-tier{grid-template-columns:1fr}}
+  .tier-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;
+    font-family:var(--pix);font-size:11px;color:var(--torch);text-shadow:2px 2px 0 var(--stone-0);
+    border-bottom:3px solid var(--frame-dark);padding:6px 2px 8px;margin-top:4px}
+  .tier-head.locked{color:var(--ink-faint)}
+  .tier-head .lockmsg{font-size:8px;color:var(--ink-faint)}
+  .talent{padding:16px;border:4px solid var(--frame-dark);
+    background:var(--stone-0);text-align:center;display:flex;flex-direction:column;gap:10px}
+  .talent.locked{opacity:.45;filter:grayscale(.4)}
+  .talent .tic{font-size:42px;filter:grayscale(1) sepia(1) hue-rotate(35deg) saturate(0.8) brightness(.95) contrast(1.05) drop-shadow(3px 3px 0 #1b2218)}
+  .talent .tname{font-family:var(--pix);font-size:13px;color:var(--ink)}
+  .talent .tdesc{font-size:16px;color:var(--ink-dim);min-height:54px;line-height:1.4}
+  .talent .trank{font-family:var(--pix);font-size:10px;color:var(--ink)}
+  .talent .pips{display:flex;gap:6px;justify-content:center;margin:2px 0}
+  .talent .pips i{width:16px;height:16px;background:rgba(255,255,255,.10);border:2px solid #1b2218}
+  .talent .pips i.on{background:var(--torch);box-shadow:0 0 5px var(--torch)}
+
+  .log{max-height:160px;overflow-y:auto;font-size:16px;color:var(--ink-dim);
+    border-top:3px solid var(--frame-dark);margin-top:14px;padding-top:12px;line-height:1.4}
+  .log div{padding:3px 0;border-bottom:2px solid rgba(255,255,255,.04)}
+  .log .g{color:var(--gold)} .log .s{color:var(--shard)} .log .r{color:var(--torch)}
+
+  #quickStats{font-size:17px}
+  #quickStats b{font-family:var(--pix);font-size:13px}
+
+  .floor-picker{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+  .floor-picker .step{width:44px;height:44px;border:4px solid;
+    border-color:#a4b088 var(--frame-dark) var(--frame-dark) #a4b088;
+    background:var(--stone-3);color:var(--ink);font-size:20px;font-family:var(--pix);cursor:pointer}
+  .floor-picker .step:hover{color:var(--torch);transform:translate(-1px,-1px)}
+  .floor-picker .step:active{transform:translate(2px,2px)}
+  .floor-picker .step:disabled{opacity:.3;cursor:not-allowed;transform:none}
+  .floor-picker .fnum{font-family:var(--pix);font-size:18px;color:var(--torch);min-width:130px;text-align:center}
+
+  .footer{text-align:center;color:var(--ink-faint);font-size:15px;margin-top:28px}
+  ::-webkit-scrollbar{width:12px}
+  ::-webkit-scrollbar-thumb{background:var(--frame);border:3px solid var(--stone-0)}
+  ::-webkit-scrollbar-track{background:var(--stone-0)}
+
+  /* ===== hover comparison tooltip ===== */
+  .cmp-tip{position:fixed;left:0;top:0;z-index:80;width:256px;max-width:80vw;pointer-events:none;
+    background:var(--stone-2);
+    border:4px solid var(--frame);
+    border-color:#a4b088 var(--frame-dark) var(--frame-dark) #a4b088;
+    box-shadow:0 0 0 4px var(--stone-0), 7px 7px 0 rgba(0,0,0,.55);
+    padding:12px 13px;display:none;animation:fade .1s steps(2)}
+  .cmp-tip.show{display:block}
+  .cmp-tip .ct-head{font-family:var(--pix);font-size:10px;line-height:1.5;text-shadow:1px 1px 0 #1b2218}
+  .cmp-tip .ct-sub{font-family:var(--pix);font-size:7px;letter-spacing:0;text-transform:uppercase;
+    color:var(--ink-faint);margin:5px 0 9px;padding-bottom:8px;border-bottom:3px solid var(--frame-dark)}
+  .cmp-tip .ct-vs{display:flex;justify-content:space-between;gap:6px;color:var(--ink-faint);
+    font-family:var(--pix);font-size:7px;text-transform:uppercase;margin-bottom:7px}
+  .cmp-tip .ct-row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;
+    font-size:16px;padding:3px 0;color:var(--ink-dim)}
+  .cmp-tip .ct-row .ck{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .cmp-tip .ct-vals{font-family:var(--pix);font-size:9px;display:flex;align-items:center;gap:5px;
+    font-variant-numeric:tabular-nums;justify-content:flex-end}
+  .cmp-tip .ct-vals .old{color:var(--ink-faint)}
+  .cmp-tip .ct-vals .arr{color:var(--ink-faint);font-size:8px}
+  .cmp-tip .ct-vals .new{color:var(--ink)}
+  .cmp-tip .ct-vals .dlt{min-width:34px;text-align:right}
+  .cmp-tip .up{color:var(--green)} .cmp-tip .down{color:var(--blood-2)}
+  .cmp-tip .ct-power{margin-top:9px;border-top:3px solid var(--frame-dark);padding-top:9px;
+    display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;font-family:var(--pix);font-size:9px}
+  .cmp-tip .ct-power>span:first-child{color:var(--ink-dim)}
+  .cmp-tip .ct-verdict{margin-top:10px;text-align:center;font-family:var(--pix);font-size:9px;
+    padding:7px;border:2px solid;text-shadow:1px 1px 0 #1b2218}
+  .cmp-tip .ct-verdict.good{color:var(--green);border-color:var(--green);background:rgba(160,176,136,.2)}
+  .cmp-tip .ct-verdict.bad{color:var(--blood-2);border-color:var(--blood-2);background:rgba(27,34,24,.5)}
+  .cmp-tip .ct-verdict.same{color:var(--ink-faint);border-color:var(--frame-dark);background:rgba(0,0,0,.25)}
+
+  .slotic,.aic{filter:grayscale(1) sepia(1) hue-rotate(35deg) saturate(0.8) brightness(.95) contrast(1.05)}
+
+  /* ---- compact dungeon tab on laptop+ so all panels fit one screen ---- */
+  @media(min-width:841px){
+    #panel-dungeon .grid2{gap:12px}
+    #panel-dungeon .grid2:last-child{margin-top:10px !important}
+    #panel-dungeon .card{padding:12px}
+    #panel-dungeon .card h2{font-size:11px;margin-bottom:8px;padding-bottom:8px}
+    #panel-dungeon .card h2 .region{font-size:9px}
+    #panel-dungeon .card h2 .sub{font-size:13px}
+    #panel-dungeon .arena{min-height:224px;padding:14px}
+    #panel-dungeon .floorlabel{font-size:11px;top:10px}
+    #panel-dungeon .progdots{top:32px}
+    #panel-dungeon .monster .sprite{font-size:60px}
+    #panel-dungeon .monster.boss .sprite{font-size:82px}
+    #panel-dungeon .monster-row.multi .monster .sprite{font-size:46px}
+    #panel-dungeon .monster .mname{font-size:11px;margin-top:6px}
+    #panel-dungeon .mbar{height:18px;margin-top:8px}
+    #panel-dungeon .mbar span{font-size:13px}
+    #panel-dungeon .hp-track{height:20px}
+    #panel-dungeon .hp-track span{font-size:10px}
+    #panel-dungeon .floor-picker{margin-bottom:10px}
+    #panel-dungeon .floor-picker .step{width:36px;height:36px;font-size:18px}
+    #panel-dungeon .floor-picker .fnum{font-size:15px;min-width:104px}
+    #panel-dungeon #enterHost{margin-top:10px !important}
+    #panel-dungeon .btn{font-size:11px;padding:10px 13px}
+    #panel-dungeon .btn.sm{font-size:9px;padding:8px 9px}
+    #panel-dungeon #quickStats{font-size:14px;line-height:1.45}
+    #panel-dungeon #quickStats b{font-size:11px}
+    #panel-dungeon .log{max-height:86px;font-size:13px;margin-top:8px;padding-top:8px}
+    #panel-dungeon .equip-grid{gap:6px}
+    #panel-dungeon .slot{min-height:42px;padding:7px;gap:8px}
+    #panel-dungeon .slot .slotic{font-size:18px;width:24px}
+    #panel-dungeon .slot .slotlabel{font-size:7px;margin-bottom:2px}
+    #panel-dungeon .slot .slotname{font-size:9px}
+    #panel-dungeon .slot .slotstats{font-size:12px;margin-top:1px}
+    #panel-dungeon .invbar{margin-bottom:8px;gap:7px}
+    #panel-dungeon .inv-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+      gap:8px;max-height:206px;overflow-y:auto;padding-right:4px}
+    #panel-dungeon .item{padding:9px}
+    #panel-dungeon .item .iname{font-size:9px}
+    #panel-dungeon .item .islot{font-size:7px;margin:4px 0 6px}
+    #panel-dungeon .item .istats{font-size:13px;line-height:1.35}
+    #panel-dungeon .item .iactions{margin-top:7px;gap:5px}
+    #panel-dungeon .item .iactions .mini{font-size:8px;padding:6px 3px}
+  }
+
+  /* ===================== MOBILE ===================== */
+  @media(max-width:600px){
+    body{font-size:18px}
+    .wrap{padding:12px 10px 64px}
+
+    header.hud{padding:12px;gap:10px;box-shadow:0 0 0 4px var(--stone-0)}
+    .title{flex-basis:100%;min-width:0}
+    .title h1{font-size:15px;text-shadow:2px 2px 0 #1b2218}
+    .title p{font-size:15px;margin-top:6px}
+    .resources{width:100%;justify-content:space-between;gap:6px}
+    .res{flex:1;justify-content:center;padding:8px 4px;font-size:9px;gap:5px}
+    .res .ic{font-size:12px}
+    .xpwrap{height:12px}
+
+    nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+    .tab{font-size:8px;padding:11px 3px;text-align:center;justify-content:center;
+      white-space:nowrap;letter-spacing:-.5px;border-width:3px}
+    .tab .dot{margin-left:4px;min-width:13px;font-size:8px;padding:1px 3px}
+
+    .grid2{gap:14px}
+    .card{padding:13px;box-shadow:0 0 0 4px var(--stone-0)}
+    .card h2{font-size:11px;padding-bottom:10px;margin-bottom:11px;flex-wrap:wrap}
+    .card h2 .region{font-size:8px}
+    .card h2 .sub{font-size:13px}
+
+    .arena{min-height:300px;padding:16px;border-width:3px}
+    .floorlabel{font-size:10px;top:12px}
+    .progdots{top:36px}
+    .progdots i{width:10px;height:10px}
+    .monster .sprite{font-size:64px}
+    .monster.boss .sprite{font-size:90px}
+    .monster-row{gap:12px}
+    .monster-row.multi .monster .sprite{font-size:46px}
+    .monster-row.multi .mbar{width:104px;height:16px}
+    .monster-row.multi .mbar span{font-size:12px}
+    .monster .mname{font-size:11px;margin-top:10px}
+    .monster.boss .mname{font-size:12px}
+    .mbar{height:20px} .mbar span{font-size:15px}
+    .hp-track{height:24px} .hp-track span{font-size:10px}
+    .tap-hint{font-size:8px;bottom:10px}
+    .dmg.crit{font-size:20px} .dmg.norm{font-size:15px} .dmg.player{font-size:14px}
+    .loot-pop{font-size:11px}
+
+    .btn{font-size:10px;padding:12px 14px}
+    .btn.sm{font-size:9px;padding:9px 10px}
+    .herobar{gap:10px}
+
+    .deadcurtain h2{font-size:17px}
+    .deadcurtain p{font-size:16px;max-width:88%}
+
+    .equip-grid{grid-template-columns:1fr}
+    .totals{grid-template-columns:1fr}
+    .slot{min-height:58px;padding:10px}
+    .slot .slotname{font-size:10px}
+    .slot .slotstats{font-size:15px}
+    .stat-line{font-size:16px} .stat-line .v{font-size:10px}
+
+    .inv-grid{grid-template-columns:1fr 1fr;gap:9px}
+    .invhint{font-size:14px;flex-basis:100%}
+    .item{padding:11px}
+    .item .iname{font-size:10px}
+    .item .istats{font-size:15px}
+    .item .iactions .mini{font-size:8px;padding:7px 3px}
+    .item .besttag{font-size:7px;padding:2px 4px}
+
+    .forge-vis .anvil{font-size:58px}
+    .forge-cost{font-size:11px}
+    .points-banner{font-size:10px}
+
+    .floor-picker{gap:10px}
+    .floor-picker .step{width:42px;height:42px}
+    .floor-picker .fnum{font-size:15px;min-width:96px}
+
+    .talent-tree{gap:10px}
+    .talent{padding:13px}
+    .talent .tic{font-size:36px}
+    .talent .tname{font-size:12px}
+    .talent .tdesc{font-size:15px;min-height:0}
+
+    .log{font-size:15px}
+    #quickStats{font-size:16px}
+    #quickStats b{font-size:12px}
+    .footer{font-size:13px}
+  }
+
+  /* very narrow phones */
+  @media(max-width:380px){
+    .res{font-size:8px;padding:7px 3px}
+    .tab{font-size:7px;padding:10px 2px}
+    .inv-grid{grid-template-columns:1fr}
+    .title h1{font-size:13px}
+  }
+
+  /* coarse pointer (touch): bigger tap targets, no hover lift */
+  @media(hover:none){
+    .item:hover,.tab:hover,.btn:hover,.plus:hover,.floor-picker .step:hover,.monster:hover .sprite{transform:none}
+    .item .iactions .mini{padding-top:9px;padding-bottom:9px}
+  }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="wrap">
+  <header class="hud">
+    <div class="title">
+      <h1>⚱ Crypt of the Three Goblets</h1>
+      <p>Descend. Slay. Loot. Forge yourself into a legend.</p>
+    </div>
+    <div class="resources">
+      <div class="res lvl"><span class="ic">✦</span>Lv <b id="r-level">1</b></div>
+      <div class="res gold"><span class="ic">◉</span><b id="r-gold">0</b></div>
+      <div class="res shard"><span class="ic">❖</span><b id="r-shards">0</b></div>
+    </div>
+    <div class="xpwrap"><div class="xpbar" id="xpbar"></div></div>
+  </header>
+
+  <nav class="tabs">
+    <div class="tab active" data-tab="dungeon">⚔ Dungeon</div>
+    <div class="tab" data-tab="hero">🜲 Hero</div>
+    <div class="tab" data-tab="inventory">🎒 Satchel <span class="dot" id="inv-dot" style="display:none">0</span></div>
+    <div class="tab" data-tab="forge">⚒ Forge</div>
+    <div class="tab" data-tab="talents">🌳 Talents <span class="dot" id="tal-dot" style="display:none">0</span></div>
+  </nav>
+
+  <!-- DUNGEON -->
+  <section class="panel active" id="panel-dungeon">
+    <div class="grid2">
+      <div class="card">
+        <h2>⚔ The Descent <span class="region" id="regionName"></span> <span class="sub" id="kills-sub">0 souls claimed</span></h2>
+        <div class="floor-picker" id="floorPicker">
+          <button class="step" id="floorDown">−</button>
+          <div class="fnum" id="floorDisplay">Floor 1</div>
+          <button class="step" id="floorUp">+</button>
+        </div>
+        <div class="arena" id="arena">
+          <div class="floorlabel" id="arenaFloor"></div>
+          <div class="progdots" id="progDots"></div>
+          <div id="combatHost"></div>
+          <div class="tap-hint" id="tapHint">— click the foe to strike —</div>
+          <div class="deadcurtain" id="deadCurtain" style="display:none">
+            <h2>You Have Fallen</h2>
+            <p id="deathText">The crypt drags your body back to the surface. Your wounds knit by torchlight…</p>
+            <button class="btn" id="reviveBtn">Return to the Gate</button>
+          </div>
+        </div>
+        <div class="herobar" id="heroBar" style="display:none">
+          <div class="hpwrap">
+            <div class="hp-track"><div class="hp-fill" id="hpFill"></div><span id="hpText">100 / 100</span></div>
+          </div>
+          <button class="btn ghost sm" id="fleeBtn">⮐ Flee to Town</button>
+        </div>
+        <div style="text-align:center;margin-top:14px" id="enterHost">
+          <button class="btn" id="enterBtn">⛓ Descend into the Crypt</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📜 Chronicle</h2>
+        <div id="quickStats" style="font-size:13px;color:var(--ink-dim);line-height:1.9">
+          <div>Deepest floor reached: <b class="cinzel" style="color:var(--torch)" id="qs-deep">1</b></div>
+          <div>Total foes slain: <b class="cinzel" style="color:var(--ink)" id="qs-kills">0</b></div>
+          <div>Bosses vanquished: <b class="cinzel" style="color:var(--blood-2)" id="qs-bosses">0</b></div>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h2>🜲 Equipment</h2>
+        <div class="equip-grid" id="dgnEquip"></div>
+      </div>
+      <div class="card">
+        <h2>🎒 Satchel <span class="sub" id="dgnInvCount">0 items</span></h2>
+        <div class="invbar">
+          <button class="btn ghost sm" id="dgnAutoEquipBtn">✦ Auto-Equip Best</button>
+          <button class="btn ghost sm" id="dgnDismantleAllBtn">❖ Dismantle All Junk</button>
+        </div>
+        <div class="inv-grid" id="dgnInvGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HERO -->
+  <section class="panel" id="panel-hero">
+    <div class="grid2">
+      <div class="card">
+        <h2>🜲 Equipment</h2>
+        <div class="equip-grid" id="equipGrid"></div>
+      </div>
+      <div class="card">
+        <h2>📊 Attributes</h2>
+        <div class="points-banner" id="statBanner" style="display:none">
+          <b id="statPts">0</b> attribute points to spend
+        </div>
+        <div id="allocHost"></div>
+        <h2 style="margin-top:18px">Combat Totals</h2>
+        <div class="totals" id="totals"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVENTORY -->
+  <section class="panel" id="panel-inventory">
+    <div class="card">
+      <h2>🎒 Satchel <span class="sub" id="invCount">0 items</span></h2>
+      <div class="invbar">
+        <button class="btn ghost sm" id="autoEquipBtn">✦ Auto-Equip Best</button>
+        <button class="btn ghost sm" id="dismantleAllBtn">❖ Dismantle All Junk</button>
+        <span class="invhint">Tip: tap <b>Equip</b> to wear an item or <b>Scrap</b> to break it into shards. (On desktop, Shift-click also scraps.)</span>
+      </div>
+      <div class="inv-grid" id="invGrid"></div>
+    </div>
+  </section>
+
+  <!-- FORGE -->
+  <section class="panel" id="panel-forge">
+    <div class="grid2">
+      <div class="card">
+        <h2>⚒ The Forge</h2>
+        <div class="forge-vis">
+          <div class="anvil">⚒</div>
+          <p style="color:var(--ink-dim);font-style:italic;font-size:13px;max-width:340px;margin:8px auto 0">
+            Feed the forge your shards and gold. From ruin it draws fresh steel — power scaled to the depths you have braved.
+          </p>
+          <div class="forge-row">
+            <div class="forge-cost">Cost: <span id="forgeShardCost">10</span> ❖ + <span id="forgeGoldCost">25</span> ◉</div>
+          </div>
+          <div class="forge-row">
+            <button class="btn" id="forgeBtn">⚒ Forge an Item</button>
+          </div>
+          <p style="color:var(--ink-faint);font-size:12px;margin-top:10px">
+            Forged gear scales to <b class="cinzel" style="color:var(--torch)" id="forgeFloor">Floor 1</b>.
+            Rarer outcomes grow likelier as you descend.
+          </p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>✨ Last Forged</h2>
+        <div id="forgeResult"><div class="empty-note">The anvil is cold. Forge something to see it here.</div></div>
+        <h2 style="margin-top:18px">Rarity Odds — <span id="oddsFloor">Floor 1</span></h2>
+        <div id="oddsHost" style="font-size:13px;line-height:1.9"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TALENTS -->
+  <section class="panel" id="panel-talents">
+    <div class="card">
+      <h2>🌳 Talents — Forge Your Playstyle</h2>
+      <div class="points-banner" id="talBanner">
+        <b id="talPts">0</b> talent points unspent — each level grants one.
+      </div>
+      <div class="talent-tree" id="talentTree"></div>
+      <p style="text-align:center;color:var(--ink-faint);font-size:12px;margin-top:14px;font-style:italic">
+        There is no single right path. Pour points into one tier to unlock the next, then mix and match across nine talents to build your own playstyle.
+      </p>
+    </div>
+  </section>
+
+  <div class="footer">An original idle dungeon-crawler inspired by the genre. Progress lives only in this session — closing the page resets the crypt.</div>
+</div>
+
+<script>
+"use strict";
+
+/* ============== DATA ============== */
+const RARITIES = {
+  common:    {name:"Common",    color:"var(--r-common)",    mult:1.0,  shards:1,  weight:[100,55,30,16,9]},
+  uncommon:  {name:"Uncommon",  color:"var(--r-uncommon)",  mult:1.55, shards:2,  weight:[0,40,38,30,22]},
+  rare:      {name:"Rare",      color:"var(--r-rare)",      mult:2.3,  shards:4,  weight:[0,5,26,34,33]},
+  epic:      {name:"Epic",      color:"var(--r-epic)",      mult:3.4,  shards:9,  weight:[0,0,6,18,26]},
+  legendary: {name:"Legendary", color:"var(--r-legendary)", mult:5.2,  shards:18, weight:[0,0,0,2,10]},
+};
+const RARITY_ORDER = ["common","uncommon","rare","epic","legendary"];
+
+// weight rows above are indexed by "rarity tier" of depth bracket; we'll use simpler floor-based weighting below.
+
+const SLOTS = {
+  weapon: {label:"Weapon",  ic:"🗡", primary:["attack"],             roll:{attack:1.0, crit:.25}},
+  helmet: {label:"Helm",    ic:"⛑", primary:["hp","armor"],         roll:{hp:1.0, armor:.6}},
+  chest:  {label:"Armor",   ic:"🛡", primary:["hp","armor"],         roll:{hp:1.2, armor:.8}},
+  gloves: {label:"Gloves",  ic:"🧤", primary:["attack","crit"],      roll:{attack:.6, crit:.5}},
+  boots:  {label:"Boots",   ic:"🥾", primary:["hp","speed"],         roll:{hp:.6, speed:.5}},
+  ring:   {label:"Ring",    ic:"💍", primary:["crit","attack"],      roll:{crit:.6, attack:.5}},
+  amulet: {label:"Amulet",  ic:"📿", primary:["hp","crit","speed"],  roll:{hp:.7, crit:.4, speed:.3}},
+};
+const SLOT_ORDER = ["weapon","helmet","chest","gloves","boots","ring","amulet"];
+
+const STAT_META = {
+  attack:{label:"Attack", ic:"🗡", fmt:v=>Math.round(v)},
+  hp:    {label:"Max HP", ic:"❤", fmt:v=>Math.round(v)},
+  armor: {label:"Armor",  ic:"🛡", fmt:v=>Math.round(v)},
+  crit:  {label:"Crit",   ic:"✷", fmt:v=>v.toFixed(1)+"%"},
+  speed: {label:"Atk Spd",ic:"⚡", fmt:v=>v.toFixed(2)+"/s"},
+};
+
+const PREFIX = ["Rusted","Iron","Forgotten","Cursed","Gleaming","Ancient","Bloodbound","Ember","Grim","Hallowed","Vile","Runed","Shadow","Sunforged","Frostbitten","Wretched","Gilded","Dread"];
+const NOUN = {
+  weapon:["Cleaver","Fang","Edge","Reaver","Splitter","Thorn","Bite","Spike"],
+  helmet:["Visage","Crown","Helm","Cowl","Crest","Mask"],
+  chest:["Plate","Hauberk","Carapace","Aegis","Wrap","Bulwark"],
+  gloves:["Grips","Talons","Gauntlets","Clutch","Knuckles"],
+  boots:["Striders","Treads","Greaves","Heels","Stalkers"],
+  ring:["Band","Signet","Loop","Coil","Seal"],
+  amulet:["Pendant","Charm","Heart","Sigil","Idol","Locket"],
+};
+
+const MONSTERS = ["👹","👺","🦇","🕷","🐀","🧟","🐍","👻","🦂","🦴","🪱","🐗"];
+const MNAMES   = ["Goblin","Imp","Cave Bat","Spider","Plague Rat","Ghoul","Crypt Serpent","Wraith","Scorpion","Skeleton","Rot Worm","Tuskboar"];
+const BOSSES   = ["🐉","🐲","👿","💀","🦑","🦏"];
+const BNAMES   = ["Wyrm of Ash","Elder Drake","Pit Fiend","The Bone King","Maw of the Deep","Behemoth"];
+
+// Regions cycle every 10 floors, each with its own monster roster: [sprite, name]
+const REGIONS = [
+  { name:"Crypt Catacombs", mon:[["🦴","Skeleton"],["🧟","Ghoul"],["👻","Wraith"],["🕷","Cave Spider"],["🐀","Plague Rat"],["🪱","Grave Worm"]] },
+  { name:"Frozen Wastes",   mon:[["🧊","Ice Wretch"],["🐺","Frost Wolf"],["❄️","Snow Wisp"],["🐻‍❄️","Glacier Bear"],["🦣","Tundra Mammoth"],["🥶","Frozen Revenant"]] },
+  { name:"Barren Desert",   mon:[["🦂","Sand Scorpion"],["🐍","Dune Viper"],["🦅","Carrion Vulture"],["🦎","Rock Lizard"],["🌵","Cactus Fiend"],["💀","Sun-Bleached Husk"]] },
+  { name:"Molten Caverns",  mon:[["🔥","Flame Imp"],["🦇","Cinder Bat"],["🌋","Magma Slug"],["🐲","Lava Whelp"],["😈","Ash Demon"],["🪨","Ember Golem"]] },
+  { name:"Sunken Depths",   mon:[["🐙","Deep Octopus"],["🦈","Gloomshark"],["🐟","Anglerfish"],["🦞","Abyss Crab"],["🌊","Drowned One"],["🐡","Spineblow"]] },
+  { name:"Haunted Forest",  mon:[["🐺","Dire Wolf"],["🦉","Night Owl"],["🍄","Myconid"],["🌳","Tree Stalker"],["🕸️","Web Lurker"],["🦌","Spectral Stag"]] },
+  { name:"Toxic Swamp",     mon:[["🐸","Bog Toad"],["🐊","Marsh Croc"],["🦟","Plague Gnat"],["🐍","Swamp Adder"],["🟢","Ooze"],["🦠","Rot Spore"]] },
+  { name:"Shadow Keep",     mon:[["🛡️","Fallen Knight"],["⚔️","Cursed Blade"],["👤","Shade"],["🗝️","Gargoyle"],["🏹","Phantom Archer"],["👁️","The Watcher"]] },
+  { name:"Storm Peaks",     mon:[["⚡","Storm Harpy"],["🦅","Roc"],["🌩️","Thunder Elemental"],["🐐","Cliff Stalker"],["🪶","Sky Serpent"],["🌪️","Gale Wisp"]] },
+  { name:"Astral Void",     mon:[["🌟","Star Spawn"],["🌀","Void Wisp"],["👾","Aberration"],["🪐","Cosmic Horror"],["🛸","Riftling"],["✨","Mind Eater"]] },
+  { name:"Bloodstone Mines",mon:[["⛏️","Goblin Miner"],["🦇","Tunnel Bat"],["🪨","Stone Brute"],["💎","Crystal Crawler"],["🐀","Mine Rat"],["🔨","Dwarf Wraith"]] },
+  { name:"Bone Wastes",     mon:[["💀","Bone Pile"],["🦴","Skeletal Hound"],["☠️","Lich Acolyte"],["🪦","Grave Golem"],["👹","Death Cultist"],["🕷","Tomb Spider"]] },
+];
+function regionForFloor(floor){ return REGIONS[Math.floor((Math.max(1,floor)-1)/10) % REGIONS.length]; }
+
+// Talent tree: 9 unique talents across 3 tiers, each maxing at rank 3.
+const TALENTS = [
+  {id:"brutality",   tier:0, ic:"⚔️", name:"Brutality",   desc:r=>`+${[0,6,13,22][r]}% Attack`},
+  {id:"fortitude",   tier:0, ic:"🛡️", name:"Fortitude",   desc:r=>`+${[0,6,13,22][r]}% Max HP, +${[0,2,5,9][r]} Armor`},
+  {id:"precision",   tier:0, ic:"✷",  name:"Precision",   desc:r=>`+${[0,4,8,14][r]}% Crit, +${[0,12,25,45][r]}% Crit Dmg`},
+  {id:"swiftness",   tier:1, ic:"⚡", name:"Swiftness",   desc:r=>`+${[0,8,16,28][r]}% Attack Speed`},
+  {id:"bloodthirst", tier:1, ic:"🩸", name:"Bloodthirst", desc:r=>`Heal ${[0,4,8,14][r]}% of damage you deal`},
+  {id:"whirlwind",   tier:1, ic:"🌀", name:"Whirlwind",   desc:r=>`Hits cleave ${[0,20,40,70][r]}% damage to other foes`},
+  {id:"evasion",     tier:2, ic:"👻", name:"Evasion",     desc:r=>`${[0,6,12,20][r]}% chance to dodge an attack`},
+  {id:"executioner", tier:2, ic:"💀", name:"Executioner", desc:r=>`+${[0,25,60,120][r]}% damage to foes below 30% HP`},
+  {id:"avarice",     tier:2, ic:"💰", name:"Avarice",     desc:r=>`+${[0,15,35,60][r]}% Gold and XP`},
+];
+const TIER_REQ=[0,3,8];                       // total ranks needed to unlock a tier
+const TIER_NAME=["Foundations","Combat Arts","Mastery"];
+function totalTalentRanks(){ let n=0; for(const k in S.talents) n+=S.talents[k]; return n; }
+function tierUnlocked(t){ return totalTalentRanks() >= TIER_REQ[t]; }
+// combat-effect getters
+function talLifesteal(){ return [0,.04,.08,.14][S.talents.bloodthirst||0]; }
+function talCleave(){    return [0,.20,.40,.70][S.talents.whirlwind||0]; }
+function talDodge(){     return [0,.06,.12,.20][S.talents.evasion||0]; }
+function talExec(){      return [0,.25,.60,1.20][S.talents.executioner||0]; }
+function talFind(){      return [0,.15,.35,.60][S.talents.avarice||0]; }
+
+
+
+/* ============== STATE ============== */
+const S = {
+  level:1, xp:0, xpNext:100,
+  gold:0, shards:0,
+  statPoints:0, talentPoints:0,
+  alloc:{strength:0, vitality:0, agility:0},
+  talents:{brutality:0,fortitude:0,precision:0,swiftness:0,bloodthirst:0,whirlwind:0,evasion:0,executioner:0,avarice:0},
+  equip:{weapon:null,helmet:null,chest:null,gloves:null,boots:null,ring:null,amulet:null},
+  inv:[],
+  floor:1, maxFloor:1, selectFloor:1,
+  killsThisFloor:0, killsPerFloor:5,
+  totalKills:0, bosses:0,
+  inDungeon:false, dead:false,
+  curHp:0, monsters:[], targetId:null,
+  lastForge:null,
+};
+let itemSeq=1;
+let cmpTip=null;
+
+/* ============== DERIVED STATS ============== */
+function baseStats(){
+  return {
+    attack: 4 + S.alloc.strength*2,
+    hp:     20 + S.alloc.vitality*15,
+    armor:  0,
+    crit:   5 + S.alloc.agility*0.5,
+    speed:  1.0 + S.alloc.agility*0.03,
+  };
+}
+let statsDirty=true, statsCache=null;
+function invalidateStats(){ statsDirty=true; }
+function totalStats(){
+  if(!statsDirty && statsCache) return statsCache;
+  const t = baseStats();
+  for(const slot of SLOT_ORDER){
+    const it = S.equip[slot];
+    if(!it) continue;
+    for(const k in it.stats){ t[k]=(t[k]||0)+it.stats[k]; }
+  }
+  // talents (passive stat effects)
+  const tl=S.talents;
+  t.attack *= (1 + [0,.06,.13,.22][tl.brutality||0]);
+  t.hp     *= (1 + [0,.06,.13,.22][tl.fortitude||0]);
+  t.armor  += [0,2,5,9][tl.fortitude||0];
+  t.crit   += [0,4,8,14][tl.precision||0];
+  t.critDmg = 1.5 + [0,.12,.25,.45][tl.precision||0];
+  t.speed  *= (1 + [0,.08,.16,.28][tl.swiftness||0]);
+  // clamps
+  t.attack=Math.round(t.attack); t.hp=Math.round(t.hp);
+  t.crit=Math.min(t.crit,90);
+  statsCache=t; statsDirty=false;
+  return t;
+}
+function powerScore(stats){
+  return stats.attack*10 + stats.hp*0.5 + stats.armor*4 + stats.crit*6 + (stats.speed||0)*60;
+}
+function itemPower(it){
+  let p=0; for(const k in it.stats){
+    const w={attack:10,hp:.5,armor:4,crit:6,speed:60}[k]||1; p+=it.stats[k]*w;
+  } return p;
+}
+
+/* ============== ITEM GENERATION ============== */
+function rollRarity(floor){
+  // deeper floors -> better odds
+  const f=floor;
+  let w={
+    common:    Math.max(2, 60 - f*2.0),
+    uncommon:  Math.max(8, 28 + f*0.2),
+    rare:      Math.min(40, 8 + f*1.1),
+    epic:      Math.min(28, Math.max(0, (f-5)*1.0)),
+    legendary: Math.min(16, Math.max(0, (f-12)*0.8)),
+  };
+  let tot=0; for(const k in w) tot+=w[k];
+  let r=Math.random()*tot;
+  for(const k of RARITY_ORDER){ if((r-=w[k])<=0) return k; }
+  return "common";
+}
+function rarityOdds(floor){
+  const f=floor;
+  let w={
+    common:    Math.max(2, 60 - f*2.0),
+    uncommon:  Math.max(8, 28 + f*0.2),
+    rare:      Math.min(40, 8 + f*1.1),
+    epic:      Math.min(28, Math.max(0, (f-5)*1.0)),
+    legendary: Math.min(16, Math.max(0, (f-12)*0.8)),
+  };
+  let tot=0; for(const k in w) tot+=w[k];
+  const out={}; for(const k in w) out[k]=w[k]/tot*100;
+  return out;
+}
+function makeItem(floor, slot, rarity){
+  slot = slot || SLOT_ORDER[Math.floor(Math.random()*SLOT_ORDER.length)];
+  rarity = rarity || rollRarity(floor);
+  const rd = RARITIES[rarity];
+  const def = SLOTS[slot];
+  const budget = (6 + floor*2.4) * rd.mult;
+  const stats={};
+  const rollKeys = Object.keys(def.roll);
+  // legendary/epic get an extra random stat
+  let keys = [...rollKeys];
+  if((rarity==="epic"||rarity==="legendary")){
+    const extras=["attack","hp","armor","crit","speed"].filter(k=>!keys.includes(k));
+    if(extras.length) keys.push(extras[Math.floor(Math.random()*extras.length)]);
+  }
+  // weight split
+  let weights = keys.map(k=> def.roll[k] || 0.4);
+  let wsum = weights.reduce((a,b)=>a+b,0);
+  keys.forEach((k,i)=>{
+    let share = budget * (weights[i]/wsum) * (0.85+Math.random()*0.3);
+    if(k==="crit") share = share*0.16;          // crit % is smaller numbers
+    else if(k==="speed") share = share*0.012;   // atk speed tiny
+    else if(k==="armor") share = share*0.5;
+    if(k==="crit") stats[k]=Math.max(0.5, +share.toFixed(1));
+    else if(k==="speed") stats[k]=Math.max(0.02, +share.toFixed(2));
+    else stats[k]=Math.max(1, Math.round(share));
+  });
+  const name = PREFIX[Math.floor(Math.random()*PREFIX.length)]+" "+
+               NOUN[slot][Math.floor(Math.random()*NOUN[slot].length)];
+  return {id:itemSeq++, name, slot, rarity, stats, floor};
+}
+
+/* ============== COMBAT ============== */
+let midSeq=1;
+function monsterForFloor(floor){
+  const isBoss = floor % 5 === 0;
+  let idx, sprite, name;
+  if(isBoss){ idx=(floor/5-1)%BOSSES.length; sprite=BOSSES[Math.floor(idx)]; name=BNAMES[Math.floor(idx)]; }
+  else { const reg=regionForFloor(floor); const mm=reg.mon[Math.floor(Math.random()*reg.mon.length)]; sprite=mm[0]; name=mm[1]; }
+  let maxHp = Math.round(22 * Math.pow(1.33, floor-1));
+  let atk   = Math.round(4 * Math.pow(1.22, floor-1));
+  let gold  = Math.round(5 * Math.pow(1.18, floor-1));
+  let xp    = Math.round(9 * Math.pow(1.16, floor-1));
+  let atkInt= 1.6;
+  if(isBoss){ maxHp=Math.round(maxHp*4.2); atk=Math.round(atk*1.5); gold*=6; xp*=5; atkInt=1.9; }
+  return {mid:midSeq++, sprite,name,isBoss,maxHp,hp:maxHp,atk,gold,xp,atkInt,
+          timer:Math.random()*0.6}; // stagger first strike
+}
+
+// As floors deepen, packs grow. Bosses always fight alone.
+function rollGroupSize(floor){
+  if(floor % 5 === 0) return 1;
+  const p2 = Math.min(0.62, floor*0.05);            // chance of >=2
+  const p3 = Math.min(0.35, Math.max(0,(floor-4)*0.04)); // chance of 3
+  const r = Math.random();
+  if(r < p3) return 3;
+  if(r < p2) return 2;
+  return 1;
+}
+function spawnGroup(){
+  const n = rollGroupSize(S.floor);
+  S.monsters = [];
+  for(let i=0;i<n;i++) S.monsters.push(monsterForFloor(S.floor));
+  S.targetId = S.monsters.length ? S.monsters[0].mid : null;
+  S.curHp = Math.min(S.curHp, totalStats().hp); // no free heal between packs
+  heroTimer = 0;
+  $("combatHost").innerHTML = "";  // force rebuild
+  if(n>1) log(`<span class="r">A pack of ${n} foes blocks your path!</span>`);
+  renderCombat(); renderHeroBar(); renderArenaTop();
+}
+function aliveMonsters(){ return S.monsters.filter(m=>m.hp>0); }
+function currentTarget(){
+  let m = S.monsters.find(x=>x.mid===S.targetId && x.hp>0);
+  if(!m) m = aliveMonsters()[0];
+  if(m) S.targetId=m.mid;
+  return m;
+}
+
+let loopId=null, lastTs=0, heroTimer=0;
+function startLoop(){ if(loopId) return; lastTs=performance.now(); loopId=requestAnimationFrame(tick); }
+function stopLoop(){ if(loopId){cancelAnimationFrame(loopId); loopId=null;} }
+
+function tick(ts){
+  const dt=Math.min(0.1,(ts-lastTs)/1000); lastTs=ts;
+  if(S.inDungeon && !S.dead && S.monsters.length){
+    const st=totalStats();
+    heroTimer+=dt;
+    const heroInt = 1/st.speed;
+    if(heroTimer>=heroInt){ heroTimer=0; heroAttack(st); }
+    // every living enemy strikes on its own timer
+    for(const m of S.monsters){
+      if(S.dead) break;
+      if(m.hp<=0) continue;
+      m.timer=(m.timer||0)+dt;
+      if(m.timer>=m.atkInt){ m.timer=0; monsterAttack(st, m); }
+    }
+  }
+  loopId=requestAnimationFrame(tick);
+}
+
+function heroAttack(st){
+  const m=currentTarget(); if(!m) return;
+  const isCrit = Math.random()*100 < st.crit;
+  let dmg = st.attack * (isCrit ? (st.critDmg||1.5) : 1);
+  if(m.hp <= 0.30*m.maxHp) dmg *= (1 + talExec());   // executioner
+  dmg = Math.max(1, Math.round(dmg*(0.9+Math.random()*0.2)));
+  m.hp-=dmg;
+  const el=document.querySelector(`[data-mid="${m.mid}"]`);
+  spawnDmg(dmg, isCrit?"crit":"norm", isCrit, el);
+  flashMonster(el);
+  // bloodthirst lifesteal
+  const ls=talLifesteal();
+  if(ls>0){ const heal=Math.round(dmg*ls);
+    if(heal>0){ const mh=totalStats().hp; if(S.curHp<mh){ S.curHp=Math.min(mh,S.curHp+heal); spawnDmg(heal,"heal",false,null); renderHeroBar(); } } }
+  // whirlwind cleave to other foes
+  const cl=talCleave();
+  if(cl>0){
+    const cd=Math.max(1, Math.round(dmg*cl));
+    S.monsters.forEach(o=>{ if(o.mid!==m.mid && o.hp>0){ o.hp-=cd;
+      spawnDmg(cd,"norm",false,document.querySelector(`[data-mid="${o.mid}"]`)); } });
+  }
+  // resolve cleave-slain foes first (main still present keeps the pack non-empty), then the target
+  S.monsters.filter(o=>o.mid!==m.mid && o.hp<=0).forEach(o=>killMonster(o));
+  if(m.hp<=0) killMonster(m);
+  else renderCombat();
+}
+function monsterAttack(st, m){
+  if(!m || m.hp<=0) return;
+  if(Math.random() < talDodge()){ spawnDmg("MISS","heal",false,null); return; }  // evasion
+  let dmg=Math.max(1, Math.round((m.atk - st.armor*0.6)*(0.85+Math.random()*0.3)));
+  S.curHp-=dmg;
+  spawnDmg(dmg,"player");
+  if(S.curHp<=0){ S.curHp=0; die(); }
+  renderHeroBar();
+}
+
+function killMonster(m){
+  const find=1+talFind();                          // avarice
+  const g=Math.round(m.gold*find), xpg=Math.round(m.xp*find);
+  S.gold+=g; gainXp(xpg);
+  S.totalKills++; if(m.isBoss) S.bosses++;
+  log(`Slew the <b>${m.name}</b>. <span class="g">+${g}◉</span> <span class="r">+${xpg}xp</span>`);
+  const dropChance = m.isBoss?1: 0.42;
+  if(Math.random()<dropChance){
+    const it = makeItem(S.floor, null, m.isBoss?(Math.random()<0.5?"epic":"rare"):null);
+    S.inv.push(it);
+    S.lootThisRun=(S.lootThisRun||0)+1;
+    lootPop(it);
+    log(`Looted <b style="color:${RARITIES[it.rarity].color}">${it.name}</b>.`);
+  }
+  S.killsThisFloor++;
+  S.monsters = S.monsters.filter(x=>x.mid!==m.mid);
+  if(S.targetId===m.mid) S.targetId = null;
+  if(S.monsters.length===0){
+    // whole pack cleared — maybe descend, then spawn the next pack
+    if(S.killsThisFloor>=S.killsPerFloor){
+      S.killsThisFloor=0;
+      S.floor++;
+      if(S.floor>S.maxFloor){ S.maxFloor=S.floor; }
+      log(`<span class="r">⮟ Descending to Floor ${S.floor}…</span>`);
+    }
+    spawnGroup();
+  } else {
+    $("combatHost").innerHTML=""; // rebuild so the slain foe's sprite is removed
+    renderCombat();
+  }
+  renderAll();
+}
+
+function die(){
+  S.dead=true; S.inDungeon=false; stopLoop();
+  S.monsters=[]; S.targetId=null;
+  log(`<span style="color:var(--blood-2)">✝ You fell on Floor ${S.floor}.</span>`);
+  S.killsThisFloor=0;
+  // never die empty-handed: if no loot dropped this run, grant a parting gift
+  let gift=null;
+  if(!(S.lootThisRun>0)){
+    gift=makeItem(S.floor);
+    S.inv.push(gift);
+    S.lootThisRun=1;
+    log(`A parting gift from the crypt: <b style="color:${RARITIES[gift.rarity].color}">${gift.name}</b>.`);
+  }
+  document.getElementById("deadCurtain").style.display="flex";
+  document.getElementById("deathText").innerHTML =
+    `Floor ${S.floor} claimed you. The crypt spits your body back to the gate; your wounds knit by torchlight.`
+    + (gift ? `<br><br>Clutched in your hand: <b style="color:${RARITIES[gift.rarity].color}">${gift.name}</b> — dragged from the dark.` : "");
+  document.getElementById("heroBar").style.display="none";
+  renderAll();
+}
+
+/* ============== PROGRESSION ============== */
+function gainXp(n){
+  S.xp+=n;
+  while(S.xp>=S.xpNext){
+    S.xp-=S.xpNext; S.level++;
+    S.statPoints+=3; S.talentPoints+=1;
+    S.xpNext=Math.round(S.xpNext*1.28);
+    log(`<span class="r">★ Reached Level ${S.level}!</span> +3 attributes, +1 talent.`);
+    // level up heals a bit
+    S.curHp=Math.min(totalStats().hp, S.curHp+Math.round(totalStats().hp*0.3));
+  }
+}
+
+/* ============== EQUIP / DISMANTLE / FORGE ============== */
+function equipItem(id){
+  const i=S.inv.findIndex(x=>x.id===id); if(i<0) return;
+  const it=S.inv[i];
+  const cur=S.equip[it.slot];
+  S.equip[it.slot]=it;
+  S.inv.splice(i,1);
+  if(cur) S.inv.push(cur);
+  invalidateStats();
+  // adjust current hp if maxHp grew while in dungeon
+  if(S.inDungeon){ const mh=totalStats().hp; if(S.curHp>mh) S.curHp=mh; }
+  log(`Equipped <b style="color:${RARITIES[it.rarity].color}">${it.name}</b>.`);
+  renderAll();
+}
+function dismantleItem(id){
+  const i=S.inv.findIndex(x=>x.id===id); if(i<0) return;
+  const it=S.inv[i];
+  const sh=RARITIES[it.rarity].shards;
+  S.shards+=sh; S.inv.splice(i,1);
+  log(`Dismantled <b style="color:${RARITIES[it.rarity].color}">${it.name}</b>. <span class="s">+${sh}❖</span>`);
+  renderAll();
+}
+function isUpgrade(it){
+  const cur=S.equip[it.slot];
+  return !cur || itemPower(it)>itemPower(cur);
+}
+function autoEquipBest(){
+  let changed=0;
+  // for each slot pick best among inv+equipped
+  for(const slot of SLOT_ORDER){
+    const pool=S.inv.filter(x=>x.slot===slot);
+    if(S.equip[slot]) pool.push(S.equip[slot]);
+    if(!pool.length) continue;
+    pool.sort((a,b)=>itemPower(b)-itemPower(a));
+    const best=pool[0];
+    if(S.equip[slot]!==best){
+      // move current equipped (if any & not best) to inv, remove best from inv
+      if(S.equip[slot]) S.inv.push(S.equip[slot]);
+      const idx=S.inv.findIndex(x=>x.id===best.id);
+      if(idx>=0) S.inv.splice(idx,1);
+      S.equip[slot]=best; changed++;
+    }
+  }
+  invalidateStats();
+  if(S.inDungeon){ const mh=totalStats().hp; if(S.curHp>mh) S.curHp=mh; }
+  log(changed?`Auto-equipped ${changed} upgrade${changed>1?"s":""}.`:`Already wearing your best gear.`);
+  renderAll();
+}
+function dismantleJunk(){
+  const junk=S.inv.filter(it=>!isUpgrade(it));
+  if(!junk.length){ log("Nothing worth scrapping."); return; }
+  let gained=0;
+  junk.forEach(it=>{ gained+=RARITIES[it.rarity].shards; });
+  S.inv=S.inv.filter(it=>isUpgrade(it));
+  S.shards+=gained;
+  log(`Scrapped ${junk.length} item${junk.length>1?"s":""}. <span class="s">+${gained}❖</span>`);
+  renderAll();
+}
+function forgeCost(){
+  return {shards:10, gold:25};
+}
+function doForge(){
+  const c=forgeCost();
+  if(S.shards<c.shards || S.gold<c.gold){ log("Not enough shards or gold to forge."); return; }
+  S.shards-=c.shards; S.gold-=c.gold;
+  const f=Math.max(1,S.maxFloor);
+  const it=makeItem(f);
+  S.inv.push(it);
+  S.lastForge=it;
+  log(`⚒ Forged <b style="color:${RARITIES[it.rarity].color}">${it.name}</b> (${RARITIES[it.rarity].name})!`);
+  renderAll();
+}
+
+/* ============== ALLOCATION ============== */
+function allocStat(key){
+  if(S.statPoints<=0) return;
+  S.statPoints--; S.alloc[key]++;
+  invalidateStats();
+  if(S.inDungeon && key==="vitality"){ S.curHp+= 15; }
+  renderAll();
+}
+function allocTalent(id){
+  if(S.talentPoints<=0) return;
+  const d=TALENTS.find(x=>x.id===id); if(!d) return;
+  if(!tierUnlocked(d.tier)) return;
+  if((S.talents[id]||0)>=3) return;
+  S.talentPoints--; S.talents[id]=(S.talents[id]||0)+1;
+  invalidateStats();
+  if(S.inDungeon){ const mh=totalStats().hp; if(S.curHp>mh) S.curHp=mh; }
+  renderAll();
+}
+
+/* ============== RENDER ============== */
+const $=id=>document.getElementById(id);
+function fmtNum(n){ return n>=10000? (n/1000).toFixed(1)+"k" : Math.round(n).toLocaleString(); }
+
+function renderHud(){
+  $("r-level").textContent=S.level;
+  $("r-gold").textContent=fmtNum(S.gold);
+  $("r-shards").textContent=fmtNum(S.shards);
+  $("xpbar").style.width=(S.xp/S.xpNext*100)+"%";
+  // dots
+  const inv=S.inv.filter(isUpgrade).length;
+  const id=$("inv-dot"); if(inv>0){id.style.display="inline-block";id.textContent=inv;}else id.style.display="none";
+  const td=$("tal-dot"); if(S.talentPoints>0){td.style.display="inline-block";td.textContent=S.talentPoints;}else td.style.display="none";
+  $("qs-deep").textContent=S.maxFloor;
+  $("qs-kills").textContent=S.totalKills;
+  $("qs-bosses").textContent=S.bosses;
+  $("kills-sub").textContent=S.totalKills+" souls claimed";
+}
+
+function renderArenaTop(){
+  const boss = S.floor%5===0;
+  const reg = regionForFloor(S.floor);
+  $("arenaFloor").innerHTML = boss
+    ? `<span class="boss">☠ ${reg.name.toUpperCase()} · FLOOR ${S.floor} · BOSS ☠</span>`
+    : `${reg.name.toUpperCase()} · FLOOR ${S.floor}`;
+  const dots=$("progDots"); dots.innerHTML="";
+  if(!boss){
+    for(let i=0;i<S.killsPerFloor;i++){
+      const e=document.createElement("i"); if(i<S.killsThisFloor) e.className="on"; dots.appendChild(e);
+    }
+  }
+  // header region label reflects where we're fighting (or about to)
+  const hf = S.inDungeon ? S.floor : S.selectFloor;
+  const hr = regionForFloor(hf);
+  const rn=$("regionName"); if(rn) rn.textContent="· "+hr.name;
+}
+
+function monsterBlockHTML(m){
+  return `<div class="monster ${m.isBoss?'boss':''}" data-mid="${m.mid}">
+      <div class="sprite">${m.sprite}</div>
+      <div class="mname">${m.name}</div>
+      <div class="mbar"><i></i><span></span></div>
+    </div>`;
+}
+function renderCombat(){
+  const host=$("combatHost");
+  const alive=aliveMonsters();
+  if(!S.inDungeon || !alive.length){ if(!S.inDungeon) host.innerHTML=""; return; }
+  const existing=host.querySelectorAll(".monster").length;
+  if(existing!==alive.length){
+    const multi = alive.length>1 ? " multi" : "";
+    host.innerHTML=`<div class="monster-row${multi}">`+ alive.map(monsterBlockHTML).join("") +`</div>`;
+    alive.forEach(m=>{
+      const el=host.querySelector(`[data-mid="${m.mid}"]`);
+      if(el) el.onclick=()=>{ S.targetId=m.mid; if(!S.dead) heroAttack(totalStats()); renderCombat(); };
+    });
+  }
+  alive.forEach(m=>{
+    const el=host.querySelector(`[data-mid="${m.mid}"]`);
+    if(!el) return;
+    el.classList.toggle("target", m.mid===S.targetId);
+    const fill=el.querySelector(".mbar i"); if(fill) fill.style.width=Math.max(0,m.hp/m.maxHp*100)+"%";
+    const txt=el.querySelector(".mbar span"); if(txt) txt.textContent=`${Math.max(0,Math.ceil(m.hp))} / ${m.maxHp}`;
+  });
+}
+
+function renderHeroBar(){
+  if(!S.inDungeon){ return; }
+  const st=totalStats();
+  const pct=Math.max(0,S.curHp/st.hp*100);
+  const fill=$("hpFill"); fill.style.width=pct+"%";
+  fill.classList.toggle("low", pct<30);
+  $("hpText").textContent=`${Math.max(0,Math.ceil(S.curHp))} / ${st.hp}`;
+}
+
+function renderDungeonControls(){
+  $("floorDisplay").textContent="Floor "+S.selectFloor + (S.selectFloor%5===0?" ☠":"");
+  const rn=$("regionName"); if(rn) rn.textContent="· "+regionForFloor(S.inDungeon?S.floor:S.selectFloor).name;
+  $("floorDown").disabled = S.selectFloor<=1;
+  $("floorUp").disabled   = S.selectFloor>=S.maxFloor;
+  const inD=S.inDungeon;
+  $("enterHost").style.display = (inD||S.dead)?"none":"block";
+  $("floorPicker").style.display = (inD||S.dead)?"none":"flex";
+  $("heroBar").style.display = inD?"flex":"none";
+  $("tapHint").style.display = inD?"block":"none";
+  $("deadCurtain").style.display = S.dead?"flex":"none";
+}
+
+function statDelta(slot, it){
+  const cur=S.equip[slot];
+  const keys=new Set([...Object.keys(it.stats), ...(cur?Object.keys(cur.stats):[])]);
+  let html="";
+  keys.forEach(k=>{
+    const nv=it.stats[k]||0, ov=cur?(cur.stats[k]||0):0, d=nv-ov;
+    const m=STAT_META[k];
+    let cls= d>0?"up":(d<0?"down":"");
+    let sign= d>0?"▲":(d<0?"▼":"");
+    html+=`<div>${m.ic} ${m.label}: ${m.fmt(nv)} <span class="${cls}">${cur&&d!==0?sign+m.fmt(Math.abs(d)):""}</span></div>`;
+  });
+  return html;
+}
+
+function ensureCmpTip(){
+  if(!cmpTip){ cmpTip=document.createElement("div"); cmpTip.className="cmp-tip"; document.body.appendChild(cmpTip); }
+}
+function buildCmp(it){
+  const cur=S.equip[it.slot];
+  const meta=SLOTS[it.slot];
+  const r=RARITIES[it.rarity];
+  const order=["attack","hp","armor","crit","speed"];
+  const keys=new Set([...Object.keys(it.stats), ...(cur?Object.keys(cur.stats):[])]);
+  let rows="";
+  order.filter(k=>keys.has(k)).forEach(k=>{
+    const m=STAT_META[k];
+    const nv=it.stats[k]||0, ov=cur?(cur.stats[k]||0):0, d=nv-ov;
+    const cls=d>0?"up":(d<0?"down":"");
+    const sign=d>0?"▲+":(d<0?"▼−":"");
+    rows+=`<div class="ct-row"><span class="ck">${m.ic} ${m.label}</span>
+      <span class="ct-vals"><span class="old">${cur?m.fmt(ov):"—"}</span>
+      <span class="arr">→</span><span class="new ${cls}">${m.fmt(nv)}</span>
+      <span class="dlt ${cls}">${d!==0?sign+m.fmt(Math.abs(d)):""}</span></span></div>`;
+  });
+  const np=itemPower(it), op=cur?itemPower(cur):0, dp=np-op;
+  const pc=dp>0?"up":(dp<0?"down":"");
+  let verdict;
+  if(!cur) verdict=`<div class="ct-verdict good">◆ NEW SLOT — nothing equipped</div>`;
+  else if(dp>0) verdict=`<div class="ct-verdict good">▲ UPGRADE</div>`;
+  else if(dp<0) verdict=`<div class="ct-verdict bad">▼ DOWNGRADE</div>`;
+  else verdict=`<div class="ct-verdict same">≈ SIDEGRADE</div>`;
+  return `<div class="ct-head" style="color:${r.color}">${meta.ic} ${it.name}</div>
+    <div class="ct-sub">${r.name} · ${meta.label}</div>
+    <div class="ct-vs"><span>Equipped${cur?`: ${cur.name}`:""}</span><span>New</span></div>
+    ${rows}
+    <div class="ct-power"><span style="color:var(--ink-dim)">⚔ Power Score</span>
+      <span class="ct-vals"><span class="old">${cur?Math.round(op):"—"}</span>
+      <span class="arr">→</span><span class="new ${pc}">${Math.round(np)}</span></span></div>
+    ${verdict}`;
+}
+function positionCmp(rect){
+  const t=cmpTip; const pad=12;
+  const tw=t.offsetWidth, th=t.offsetHeight;
+  let x=rect.right+pad, y=rect.top;
+  if(x+tw>window.innerWidth-6) x=rect.left-tw-pad;     // flip to left
+  if(x<6) x=Math.max(6,(window.innerWidth-tw)/2);      // center fallback
+  if(y+th>window.innerHeight-6) y=window.innerHeight-th-6;
+  if(y<6) y=6;
+  t.style.left=Math.round(x)+"px"; t.style.top=Math.round(y)+"px";
+}
+function showCmp(it, el){
+  ensureCmpTip();
+  cmpTip.innerHTML=buildCmp(it);
+  cmpTip.classList.add("show");
+  positionCmp(el.getBoundingClientRect());
+}
+function hideCmp(){ if(cmpTip) cmpTip.classList.remove("show"); }
+
+function buildInvInto(grid){
+  if(!grid) return;
+  if(!S.inv.length){ grid.innerHTML=`<div class="empty-note">Your satchel is empty. Descend and claim some loot.</div>`; return; }
+  // sort: upgrades first, then rarity, then power
+  const sorted=[...S.inv].sort((a,b)=>{
+    const ua=isUpgrade(a)?1:0, ub=isUpgrade(b)?1:0;
+    if(ua!==ub) return ub-ua;
+    const ra=RARITY_ORDER.indexOf(a.rarity), rb=RARITY_ORDER.indexOf(b.rarity);
+    if(ra!==rb) return rb-ra;
+    return itemPower(b)-itemPower(a);
+  });
+  grid.innerHTML="";
+  sorted.forEach(it=>{
+    const r=RARITIES[it.rarity];
+    const el=document.createElement("div");
+    el.className="item"; el.style.color=r.color;
+    el.innerHTML=`
+      ${isUpgrade(it)?'<div class="besttag">▲ UPGRADE</div>':''}
+      <div class="iname">${SLOTS[it.slot].ic} ${it.name}</div>
+      <div class="islot">${RARITIES[it.rarity].name} · ${SLOTS[it.slot].label}</div>
+      <div class="istats">${statDelta(it.slot,it)}</div>
+      <div class="iactions">
+        <div class="mini eq" data-eq="${it.id}">Equip</div>
+        <div class="mini ds" data-ds="${it.id}">Scrap +${r.shards}❖</div>
+      </div>`;
+    el.onclick=(e)=>{
+      if(e.shiftKey){ dismantleItem(it.id); return; }
+      const eq=e.target.closest("[data-eq]"); const ds=e.target.closest("[data-ds]");
+      if(ds) dismantleItem(it.id);
+      else if(eq) equipItem(it.id);
+    };
+    el.addEventListener("mouseenter", ()=>showCmp(it, el));
+    el.addEventListener("mouseleave", hideCmp);
+    grid.appendChild(el);
+  });
+}
+function renderInventory(){
+  hideCmp();
+  $("invCount").textContent=S.inv.length+" items";
+  const dc=$("dgnInvCount"); if(dc) dc.textContent=S.inv.length+" items";
+  buildInvInto($("invGrid"));
+  buildInvInto($("dgnInvGrid"));
+}
+
+function buildEquipInto(grid){
+  if(!grid) return;
+  grid.innerHTML="";
+  for(const slot of SLOT_ORDER){
+    const it=S.equip[slot]; const def=SLOTS[slot];
+    const el=document.createElement("div");
+    el.className="slot"+(it?"":" empty");
+    if(it){
+      const r=RARITIES[it.rarity];
+      let stats=Object.entries(it.stats).map(([k,v])=>`${STAT_META[k].ic}${STAT_META[k].fmt(v)}`).join("  ");
+      el.style.borderColor=r.color+"55";
+      el.innerHTML=`<div class="slotic">${def.ic}</div>
+        <div class="slotinfo">
+          <div class="slotlabel">${def.label}</div>
+          <div class="slotname" style="color:${r.color}">${it.name}</div>
+          <div class="slotstats">${stats}</div>
+        </div>`;
+    } else {
+      el.innerHTML=`<div class="slotic" style="opacity:.35">${def.ic}</div>
+        <div class="slotinfo">
+          <div class="slotlabel">${def.label}</div>
+          <div class="slotname">— empty —</div>
+        </div>`;
+    }
+    grid.appendChild(el);
+  }
+}
+function renderEquip(){
+  buildEquipInto($("equipGrid"));
+  buildEquipInto($("dgnEquip"));
+}
+
+function renderTotals(){
+  const t=totalStats(); const host=$("totals"); host.innerHTML="";
+  const rows=[
+    ["attack","Attack",t.attack],
+    ["hp","Max HP",t.hp],
+    ["armor","Armor",t.armor],
+    ["crit","Crit Chance",t.crit.toFixed(1)+"%"],
+    ["speed","Attack Speed",t.speed.toFixed(2)+"/s"],
+    ["critDmg","Crit Damage",((t.critDmg||1.5)*100).toFixed(0)+"%"],
+  ];
+  rows.forEach(([k,label,val])=>{
+    const m=STAT_META[k]||{ic:"✷"};
+    const el=document.createElement("div"); el.className="stat-line";
+    el.innerHTML=`<span class="k">${m.ic} ${label}</span><span class="v">${typeof val==='number'?Math.round(val):val}</span>`;
+    host.appendChild(el);
+  });
+}
+
+function renderAlloc(){
+  const host=$("allocHost"); host.innerHTML="";
+  const banner=$("statBanner");
+  if(S.statPoints>0){ banner.style.display="block"; $("statPts").textContent=S.statPoints; }
+  else banner.style.display="none";
+  const rows=[
+    ["strength","💪","Strength","+2 Attack per point",S.alloc.strength],
+    ["vitality","❤","Vitality","+15 Max HP per point",S.alloc.vitality],
+    ["agility","🌀","Agility","+0.03 Atk Speed & +0.5% Crit",S.alloc.agility],
+  ];
+  rows.forEach(([key,ic,name,desc,val])=>{
+    const el=document.createElement("div"); el.className="alloc-row";
+    el.innerHTML=`<div class="aic">${ic}</div>
+      <div class="ainfo"><div class="aname">${name}</div><div class="adesc">${desc}</div></div>
+      <div class="aval">${val}</div>
+      <button class="plus" ${S.statPoints<=0?'disabled':''} data-stat="${key}">+</button>`;
+    el.querySelector(".plus").onclick=()=>allocStat(key);
+    host.appendChild(el);
+  });
+}
+
+function renderTalents(){
+  const tree=$("talentTree"); tree.innerHTML="";
+  $("talPts").textContent=S.talentPoints;
+  const spent=totalTalentRanks();
+  for(let t=0;t<3;t++){
+    const unlocked = spent >= TIER_REQ[t];
+    const head=document.createElement("div");
+    head.className="tier-head"+(unlocked?"":" locked");
+    head.innerHTML=`<span>Tier ${t+1} · ${TIER_NAME[t]}</span>`
+      + (unlocked? "" : `<span class="lockmsg">🔒 spend ${TIER_REQ[t]} points to unlock</span>`);
+    tree.appendChild(head);
+    const row=document.createElement("div"); row.className="talent-tier";
+    TALENTS.filter(d=>d.tier===t).forEach(d=>{
+      const r=S.talents[d.id]||0;
+      const canInvest = unlocked && S.talentPoints>0 && r<3;
+      const el=document.createElement("div");
+      el.className="talent"+(unlocked?"":" locked");
+      let pips=""; for(let i=0;i<3;i++) pips+=`<i class="${i<r?'on':''}"></i>`;
+      el.innerHTML=`<div class="tic">${d.ic}</div>
+        <div class="tname">${d.name}</div>
+        <div class="pips">${pips}</div>
+        <div class="trank">Rank ${r} / 3</div>
+        <div class="tdesc">${d.desc(Math.max(1,r))}</div>
+        <button class="btn sm" ${canInvest?'':'disabled'} data-tal="${d.id}">${
+          r>=3?'Maxed' : (unlocked?'Invest':'Locked')}</button>`;
+      const b=el.querySelector("[data-tal]"); if(b&&canInvest) b.onclick=()=>allocTalent(d.id);
+      row.appendChild(el);
+    });
+    tree.appendChild(row);
+  }
+}
+
+function renderForge(){
+  const c=forgeCost();
+  $("forgeShardCost").textContent=c.shards;
+  $("forgeGoldCost").textContent=c.gold;
+  $("forgeFloor").textContent="Floor "+S.maxFloor;
+  $("oddsFloor").textContent="Floor "+S.maxFloor;
+  $("forgeBtn").disabled = S.shards<c.shards || S.gold<c.gold;
+  // last forged
+  const fr=$("forgeResult");
+  if(S.lastForge){
+    const it=S.lastForge, r=RARITIES[it.rarity];
+    let stats=Object.entries(it.stats).map(([k,v])=>`${STAT_META[k].ic} ${STAT_META[k].label}: ${STAT_META[k].fmt(v)}`).join("<br>");
+    fr.innerHTML=`<div class="item" style="color:${r.color};cursor:default">
+      <div class="iname">${SLOTS[it.slot].ic} ${it.name}</div>
+      <div class="islot">${r.name} · ${SLOTS[it.slot].label}</div>
+      <div class="istats">${stats}</div></div>
+      <p style="font-size:12px;color:var(--ink-faint);margin-top:8px;font-style:italic">Sent to your satchel.</p>`;
+  }
+  // odds
+  const odds=rarityOdds(S.maxFloor);
+  const host=$("oddsHost"); host.innerHTML="";
+  RARITY_ORDER.forEach(k=>{
+    const v=odds[k]; if(v<0.05) return;
+    host.innerHTML+=`<div style="display:flex;justify-content:space-between">
+      <span style="color:${RARITIES[k].color}">${RARITIES[k].name}</span>
+      <b class="cinzel">${v.toFixed(1)}%</b></div>`;
+  });
+}
+
+function renderAll(){
+  renderHud(); renderArenaTop(); renderCombat(); renderHeroBar();
+  renderDungeonControls(); renderInventory(); renderEquip();
+  renderTotals(); renderAlloc(); renderTalents(); renderForge();
+}
+
+/* ============== FX ============== */
+let arenaRect=null;
+function getArenaRect(){ if(!arenaRect) arenaRect=$("arena").getBoundingClientRect(); return arenaRect; }
+window.addEventListener("resize", ()=>{ arenaRect=null; });
+window.addEventListener("scroll", ()=>{ arenaRect=null; }, {passive:true});
+function spawnDmg(n, cls, crit, anchorEl){
+  const arena=$("arena"); const e=document.createElement("div");
+  e.className="dmg "+cls; e.textContent=(cls==='player'?'-':'')+n+(crit?'!':'');
+  let cx, cy;
+  if(anchorEl){
+    const ar=getArenaRect(), br=anchorEl.getBoundingClientRect();
+    cx=((br.left+br.width/2 - ar.left)/ar.width)*100 + (Math.random()*8-4);
+    cy=((br.top - ar.top)/ar.height)*100 + 8;
+  } else {
+    cx=50+(Math.random()*30-15);
+    cy=(cls==='player'?58:38)+(Math.random()*10-5);
+  }
+  e.style.left=cx+"%"; e.style.top=cy+"%";
+  arena.appendChild(e); setTimeout(()=>e.remove(),1000);
+}
+function flashMonster(el){ if(el){ el.classList.add("hit"); setTimeout(()=>el.classList.remove("hit"),260); } }
+function lootPop(it){
+  const arena=$("arena"); const e=document.createElement("div");
+  e.className="loot-pop"; e.style.color=RARITIES[it.rarity].color;
+  e.textContent=`✦ ${it.name}`;
+  arena.appendChild(e); setTimeout(()=>e.remove(),1300);
+}
+let logLines=[];
+function log(html){
+  logLines.unshift(html); if(logLines.length>40) logLines.pop();
+  const l=$("log"); l.innerHTML=logLines.map(x=>`<div>${x}</div>`).join("");
+}
+
+/* ============== FLOW ============== */
+function enterDungeon(){
+  S.floor=S.selectFloor; S.killsThisFloor=0;
+  S.inDungeon=true; S.dead=false;
+  S.lootThisRun=0;
+  S.curHp=totalStats().hp;
+  spawnGroup();
+  startLoop();
+  log(`<span class="r">⛓ You descend to Floor ${S.floor}.</span>`);
+  renderAll();
+}
+function flee(){
+  S.inDungeon=false; S.monsters=[]; S.targetId=null; stopLoop();
+  S.selectFloor=Math.min(S.maxFloor,S.floor);
+  log("You retreat to the surface, gear and gold intact.");
+  renderAll();
+}
+function revive(){
+  S.dead=false; S.monsters=[]; S.targetId=null;
+  S.selectFloor=Math.max(1,Math.min(S.maxFloor, S.floor));
+  renderAll();
+}
+
+/* ============== WIRING ============== */
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    $("panel-"+t.dataset.tab).classList.add("active");
+  };
+});
+$("enterBtn").onclick=enterDungeon;
+$("fleeBtn").onclick=flee;
+$("reviveBtn").onclick=revive;
+$("floorUp").onclick=()=>{ if(S.selectFloor<S.maxFloor){S.selectFloor++; renderDungeonControls();} };
+$("floorDown").onclick=()=>{ if(S.selectFloor>1){S.selectFloor--; renderDungeonControls();} };
+$("autoEquipBtn").onclick=autoEquipBest;
+$("dismantleAllBtn").onclick=dismantleJunk;
+$("dgnAutoEquipBtn").onclick=autoEquipBest;
+$("dgnDismantleAllBtn").onclick=dismantleJunk;
+$("forgeBtn").onclick=doForge;
+
+// starter gear so the first descent isn't bare
+S.inv.push(makeItem(1,"weapon","common"));
+log("You stand at the crypt's iron gate, a rusted blade in hand.");
+renderAll();
+</script>
+</body>
+</html>
